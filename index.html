@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Stock Market Game</title>
+    <style>
+        body {
+            background-color: #000000;
+            color: #00ff00;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; 
+        }
+        
+        /* --- Top Header Layout --- */
+        #header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background-color: #0a0a0a;
+            border-bottom: 2px solid #00ff00;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+        }
+
+        h1 {
+            text-shadow: 0 0 10px #00ff00;
+            font-weight: 800;
+            margin: 0;
+            flex: 1;
+            text-align: center;
+            font-size: 2.2rem;
+        }
+
+        .shop-toggle-container {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        button {
+            background-color: #00ff00;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 8px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Snappy physics */
+        }
+        
+        button:hover:not(:disabled) {
+            background-color: #33ff33;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+        
+        button:disabled {
+            background-color: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: scale(1);
+            box-shadow: none;
+        }
+
+        /* --- Main Game Area --- */
+        #main-content {
+            padding: 15px 20px;
+            transition: margin-right 0.3s;
+            height: calc(100vh - 80px);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background-color: #111;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+
+        canvas {
+            background-color: #000;
+            border: 1px solid #333;
+            border-radius: 5px;
+            width: 100%;
+            flex-grow: 1; 
+            max-height: 55vh; 
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.1);
+        }
+
+        /* --- Right-Side Shop Menu --- */
+        #shop-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 350px;
+            height: 100%;
+            background-color: #0a0a0a;
+            border-left: 2px solid #00ff00;
+            box-shadow: -5px 0 15px rgba(0,255,0,0.2);
+            transition: right 0.3s ease-in-out;
+            overflow-y: auto;
+            padding: 20px;
+            z-index: 100;
+            box-sizing: border-box;
+        }
+
+        #shop-sidebar.open {
+            right: 0;
+        }
+
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed #00ff00;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background-color: #ff3333;
+            padding: 5px 15px;
+        }
+        .close-btn:hover:not(:disabled) {
+            background-color: #ff6666;
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+        }
+
+        .shop-item {
+            background-color: #111;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 1px solid #222;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .shop-item h3 { margin: 0; color: #fff; font-size: 1.1rem; }
+        .shop-item p { margin: 0; font-size: 0.9rem; color: #88ff88; }
+        
+        .shop-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- Status indicators --- */
+        #afk-warning {
+            color: #ff3333;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        #save-status {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            font-size: 0.8rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-container">
+        <div class="header-controls">
+            <button id="buy-btn" onclick="buyStock()">BUY SHARE</button>
+            <button id="sell-btn" onclick="sellStock()">SELL SHARE</button>
+        </div>
+        
+        <h1>STOCKS</h1>
+        
+        <div class="shop-toggle-container">
+            <button onclick="toggleShop()">OPEN SHOP MENU ➔</button>
+        </div>
+    </div>
+    
+    <div id="main-content">
+        <div class="stats">
+            <div>Bank: $<span id="money-display">100.00</span></div>
+            <div>Shares: <span id="shares-display">0</span></div>
+            <div>Price: $<span id="price-display">50.00</span></div>
+        </div>
+
+        <div id="afk-warning">⚠️ YOU ARE AFK. PASSIVE INCOME PAUSED. ⚠️</div>
+
+        <canvas id="stock-canvas" width="1000" height="300"></canvas>
+    </div>
+
+    <div id="shop-sidebar">
+        <div class="shop-header">
+            <h2>Passive Income</h2>
+            <button class="close-btn" onclick="toggleShop()">X</button>
+        </div>
+        <p>Buy items to earn money automatically. (Pauses if you are AFK!)</p>
+        <div id="shop-list">
+            </div>
+    </div>
+
+    <div id="save-status">Game loaded.</div>
+
+    <script>
+        // --- GAME STATE ---
+        let game = {
+            money: 100,
+            shares: 0,
+            passiveIncome: 0,
+            itemsOwned: {} 
+        };
+
+        let currentPrice = 50;
+        let priceHistory = []; 
+        let currentTrend = 0; 
+        
+        // --- PRE-FILL HISTORY ---
+        for (let i = 0; i < 200; i++) {
+            calculateNextPrice();
+            priceHistory.push(currentPrice);
+        }
+        
+        // --- AFK TRACKING ---
+        let timeSinceLastMove = 0;
+        let isAFK = false;
+
+        window.addEventListener('mousemove', resetAFK);
+        window.addEventListener('keydown', resetAFK);
+        window.addEventListener('click', resetAFK);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) setAFK(true);
+            else resetAFK();
+        });
+
+        function resetAFK() {
+            timeSinceLastMove = 0;
+            if (isAFK) setAFK(false);
+        }
+
+        function setAFK(status) {
+            isAFK = status;
+            document.getElementById('afk-warning').style.display = isAFK ? 'block' : 'none';
+        }
+
+        // --- SHOP ITEMS ---
+        const shopItems = [
+            { id: 0, name: "Used Lawn Mower", baseCost: 50, income: 1, desc: "Earns $1 / sec" },
+            { id: 1, name: "RGB Gaming Chair", baseCost: 250, income: 5, desc: "Earns $5 / sec" },
+            { id: 2, name: "Crypto Mining Rig", baseCost: 1000, income: 25, desc: "Earns $25 / sec" },
+            { id: 3, name: "AI Trading Bot", baseCost: 5000, income: 150, desc: "Earns $150 / sec" },
+            { id: 4, name: "Suspiciously Shiny Rock", baseCost: 25000, income: 800, desc: "Earns $800 / sec" },
+            { id: 5, name: "Fast Food Franchise", baseCost: 100000, income: 3500, desc: "Earns $3,500 / sec" },
+            { id: 6, name: "Corporate Skyscraper", baseCost: 500000, income: 20000, desc: "Earns $20,000 / sec" }
+        ];
+
+        const canvas = document.getElementById('stock-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- CORE FUNCTIONS ---
+        function toggleShop() {
+            const sidebar = document.getElementById('shop-sidebar');
+            sidebar.classList.toggle('open');
+            renderShop(); 
+        }
+
+        function loadGame() {
+            try {
+                const savedData = localStorage.getItem('neonStocksSaveV4');
+                if (savedData) {
+                    let parsedData = JSON.parse(savedData);
+                    if(parsedData.itemsOwned !== undefined) {
+                        game = parsedData;
+                    }
+                }
+            } catch(e) {
+                console.log("Starting fresh.");
+            }
+            calculatePassiveIncome();
+        }
+
+        function saveGame() {
+            localStorage.setItem('neonStocksSaveV4', JSON.stringify(game));
+            const status = document.getElementById('save-status');
+            status.innerText = "Game auto-saved at " + new Date().toLocaleTimeString();
+            setTimeout(() => status.innerText = "", 3000);
+        }
+
+        function calculatePassiveIncome() {
+            let totalIncome = 0;
+            shopItems.forEach(item => {
+                totalIncome += item.income * (game.itemsOwned[item.id] || 0);
+            });
+            game.passiveIncome = totalIncome;
+        }
+
+        function buyStock() {
+            if (game.money >= currentPrice) {
+                game.money -= currentPrice;
+                game.shares += 1;
+                updateDisplay();
+                saveGame();
+            }
+        }
+
+        function sellStock() {
+            if (game.shares > 0) {
+                game.money += currentPrice;
+                game.shares -= 1;
+                updateDisplay();
+                saveGame();
+            }
+        }
+
+        function getCost(item) {
+            let owned = game.itemsOwned[item.id] || 0;
+            return Math.floor(item.baseCost * Math.pow(1.15, owned));
+        }
+
+        function buyItem(id) {
+            const item = shopItems.find(i => i.id === id);
+            const actualCost = getCost(item);
+            
+            if (game.money >= actualCost) {
+                game.money -= actualCost;
+                if(!game.itemsOwned[id]) game.itemsOwned[id] = 0;
+                game.itemsOwned[id]++;
+                calculatePassiveIncome();
+                updateDisplay();
+                renderShop(); // Only re-draw the text when we actually buy something
+                saveGame();
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('money-display').innerText = game.money.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('shares-display').innerText = game.shares;
+            document.getElementById('price-display').innerText = currentPrice.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            document.getElementById('buy-btn').disabled = game.money < currentPrice;
+            document.getElementById('sell-btn').disabled = game.shares <= 0;
+        }
+
+        // Draws the shop items completely (used on load and when buying)
+        function renderShop() {
+            const shopList = document.getElementById('shop-list');
+            shopList.innerHTML = ''; 
+
+            shopItems.forEach(item => {
+                const actualCost = getCost(item);
+                const owned = game.itemsOwned[item.id] || 0;
+                
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                div.innerHTML = `
+                    <div class="shop-item-row">
+                        <h3>${item.name}</h3>
+                        <span style="color: #fff; font-weight: bold;">Owned: ${owned}</span>
+                    </div>
+                    <p>${item.desc}</p>
+                    <button id="shop-btn-${item.id}" onclick="buyItem(${item.id})" ${game.money < actualCost ? 'disabled' : ''}>
+                        Buy: $${actualCost.toLocaleString()}
+                    </button>
+                `;
+                shopList.appendChild(div);
+            });
+        }
+
+        // Checks if you can afford things without redrawing the whole menu (fixes the popping glitch!)
+        function updateShopButtonsSmoothly() {
+            if (!document.getElementById('shop-sidebar').classList.contains('open')) return;
+            
+            shopItems.forEach(item => {
+                const btn = document.getElementById(`shop-btn-${item.id}`);
+                if (btn) {
+                    btn.disabled = game.money < getCost(item);
+                }
+            });
+        }
+
+        // --- MATH FOR THE GRAPH ---
+        function calculateNextPrice() {
+            if (Math.random() < 0.02) { 
+                currentTrend = (Math.random() - 0.5) * 0.08; 
+            }
+
+            let volatility = 0.04; 
+            let changePercent = (Math.random() * volatility * 2) - volatility + currentTrend;
+            
+            currentPrice = currentPrice + (currentPrice * changePercent);
+
+            if (Math.random() < 0.005) { 
+                currentPrice = currentPrice * (1 - (Math.random() * 0.3 + 0.2));
+            } else if (Math.random() < 0.005) {
+                currentPrice = currentPrice * (1 + (Math.random() * 0.5 + 0.3));
+            }
+            
+            // STRICT LIMITS ($1 to $1,000)
+            if (currentPrice < 1) {
+                currentPrice = 1 + (Math.random() * 2);
+                currentTrend = 0.02;
+            } 
+            if (currentPrice > 1000) {
+                currentPrice = 1000 - (Math.random() * 20);
+                currentTrend = -0.02;
+            }
+        }
+
+        function updateStockPrice() {
+            calculateNextPrice();
+            priceHistory.push(currentPrice);
+            priceHistory.shift();
+        }
+
+        function drawWave() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let maxPrice = Math.max(...priceHistory);
+            let minPrice = Math.min(...priceHistory);
+            
+            let range = (maxPrice - minPrice) || 1; 
+            maxPrice += range * 0.1; 
+            minPrice -= range * 0.1;
+            range = maxPrice - minPrice;
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < priceHistory.length; i++) {
+                let x = (i / (priceHistory.length - 1)) * canvas.width;
+                let y = canvas.height - (((priceHistory[i] - minPrice) / range) * canvas.height);
+
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.fillStyle = 'rgba(0, 255, 0, 0.15)';
+            ctx.fill();
+        }
+
+        // --- INIT & LOOPS ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadGame();
+            updateDisplay();
+            
+            canvas.width = canvas.parentElement.clientWidth;
+            window.addEventListener('resize', () => {
+                canvas.width = canvas.parentElement.clientWidth;
+            });
+            
+            // Fast stock tick (250ms)
+            setInterval(() => {
+                updateStockPrice();
+                drawWave();
+                updateDisplay();
+                updateShopButtonsSmoothly(); // Smoothly update button states without popping
+            }, 250);
+
+            // Passive income & AFK Check loop (1 second)
+            setInterval(() => {
+                timeSinceLastMove++;
+                if (timeSinceLastMove >= 10 && !isAFK) setAFK(true);
+
+                if (!isAFK && game.passiveIncome > 0) {
+                    game.money += game.passiveIncome;
+                    updateDisplay();
+                }
+            }, 1000);
+
+            // Auto-save loop
+            setInterval(saveGame, 5000);
+        });
+    </script>
+</body>
+</html>
