@@ -54,7 +54,7 @@
             cursor: pointer;
             font-weight: bold;
             border-radius: 8px;
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Snappy physics */
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
         }
         
         button:hover:not(:disabled) {
@@ -107,8 +107,8 @@
         #shop-sidebar {
             position: fixed;
             top: 0;
-            right: -400px;
-            width: 350px;
+            right: -450px;
+            width: 400px;
             height: 100%;
             background-color: #0a0a0a;
             border-left: 2px solid #00ff00;
@@ -261,7 +261,7 @@
             document.getElementById('afk-warning').style.display = isAFK ? 'block' : 'none';
         }
 
-        // --- SHOP ITEMS ---
+        // --- MASSIVE SHOP LIST ---
         const shopItems = [
             { id: 0, name: "Used Lawn Mower", baseCost: 50, income: 1, desc: "Earns $1 / sec" },
             { id: 1, name: "RGB Gaming Chair", baseCost: 250, income: 5, desc: "Earns $5 / sec" },
@@ -269,7 +269,18 @@
             { id: 3, name: "AI Trading Bot", baseCost: 5000, income: 150, desc: "Earns $150 / sec" },
             { id: 4, name: "Suspiciously Shiny Rock", baseCost: 25000, income: 800, desc: "Earns $800 / sec" },
             { id: 5, name: "Fast Food Franchise", baseCost: 100000, income: 3500, desc: "Earns $3,500 / sec" },
-            { id: 6, name: "Corporate Skyscraper", baseCost: 500000, income: 20000, desc: "Earns $20,000 / sec" }
+            { id: 6, name: "Corporate Skyscraper", baseCost: 500000, income: 20000, desc: "Earns $20,000 / sec" },
+            { id: 7, name: "Private Tropical Island", baseCost: 2500000, income: 100000, desc: "Earns $100,000 / sec" },
+            { id: 8, name: "Moon Base Alpha", baseCost: 10000000, income: 450000, desc: "Earns $450,000 / sec" },
+            { id: 9, name: "Mars Colony", baseCost: 50000000, income: 2500000, desc: "Earns $2.5M / sec" },
+            { id: 10, name: "Asteroid Mining Fleet", baseCost: 250000000, income: 15000000, desc: "Earns $15M / sec" },
+            { id: 11, name: "Orbital Space Station", baseCost: 1000000000, income: 75000000, desc: "Earns $75M / sec" },
+            { id: 12, name: "Dyson Sphere Prototype", baseCost: 15000000000, income: 1000000000, desc: "Earns $1B / sec" },
+            { id: 13, name: "Interstellar Trade Route", baseCost: 200000000000, income: 15000000000, desc: "Earns $15B / sec" },
+            { id: 14, name: "Galactic Central Bank", baseCost: 3000000000000, income: 250000000000, desc: "Earns $250B / sec" },
+            { id: 15, name: "Time Machine", baseCost: 50000000000000, income: 4000000000000, desc: "Earns $4T / sec" },
+            { id: 16, name: "Multiverse Portal", baseCost: 900000000000000, income: 85000000000000, desc: "Earns $85T / sec" },
+            { id: 17, name: "The Matrix Server", baseCost: 10000000000000000, income: 1000000000000000, desc: "Earns $1Q / sec" }
         ];
 
         const canvas = document.getElementById('stock-canvas');
@@ -284,7 +295,7 @@
 
         function loadGame() {
             try {
-                const savedData = localStorage.getItem('neonStocksSaveV4');
+                const savedData = localStorage.getItem('neonStocksSaveV5');
                 if (savedData) {
                     let parsedData = JSON.parse(savedData);
                     if(parsedData.itemsOwned !== undefined) {
@@ -298,7 +309,7 @@
         }
 
         function saveGame() {
-            localStorage.setItem('neonStocksSaveV4', JSON.stringify(game));
+            localStorage.setItem('neonStocksSaveV5', JSON.stringify(game));
             const status = document.getElementById('save-status');
             status.innerText = "Game auto-saved at " + new Date().toLocaleTimeString();
             setTimeout(() => status.innerText = "", 3000);
@@ -335,6 +346,16 @@
             return Math.floor(item.baseCost * Math.pow(1.15, owned));
         }
 
+        // Helper function to format giant numbers nicely (K, M, B, T, Q)
+        function formatNumber(num) {
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + 'Q';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return num.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
         function buyItem(id) {
             const item = shopItems.find(i => i.id === id);
             const actualCost = getCost(item);
@@ -345,21 +366,20 @@
                 game.itemsOwned[id]++;
                 calculatePassiveIncome();
                 updateDisplay();
-                renderShop(); // Only re-draw the text when we actually buy something
+                renderShop(); 
                 saveGame();
             }
         }
 
         function updateDisplay() {
-            document.getElementById('money-display').innerText = game.money.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-            document.getElementById('shares-display').innerText = game.shares;
+            document.getElementById('money-display').innerText = formatNumber(game.money);
+            document.getElementById('shares-display').innerText = game.shares.toLocaleString();
             document.getElementById('price-display').innerText = currentPrice.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
             document.getElementById('buy-btn').disabled = game.money < currentPrice;
             document.getElementById('sell-btn').disabled = game.shares <= 0;
         }
 
-        // Draws the shop items completely (used on load and when buying)
         function renderShop() {
             const shopList = document.getElementById('shop-list');
             shopList.innerHTML = ''; 
@@ -377,14 +397,13 @@
                     </div>
                     <p>${item.desc}</p>
                     <button id="shop-btn-${item.id}" onclick="buyItem(${item.id})" ${game.money < actualCost ? 'disabled' : ''}>
-                        Buy: $${actualCost.toLocaleString()}
+                        Buy: $${formatNumber(actualCost)}
                     </button>
                 `;
                 shopList.appendChild(div);
             });
         }
 
-        // Checks if you can afford things without redrawing the whole menu (fixes the popping glitch!)
         function updateShopButtonsSmoothly() {
             if (!document.getElementById('shop-sidebar').classList.contains('open')) return;
             
@@ -396,31 +415,40 @@
             });
         }
 
-        // --- MATH FOR THE GRAPH ---
+        // --- CHAOTIC MATH FOR THE GRAPH ---
         function calculateNextPrice() {
-            if (Math.random() < 0.02) { 
-                currentTrend = (Math.random() - 0.5) * 0.08; 
+            // RUBBER BAND PHYSICS: Force the stock away from the extreme edges
+            if (currentPrice < 150) {
+                currentTrend += 0.015; // Push up hard
+            } else if (currentPrice > 850) {
+                currentTrend -= 0.015; // Push down hard
+            } else if (Math.random() < 0.05) { // 5% chance to randomly change direction
+                currentTrend = (Math.random() - 0.5) * 0.15; 
             }
 
-            let volatility = 0.04; 
+            // High Volatility
+            let volatility = 0.06; 
             let changePercent = (Math.random() * volatility * 2) - volatility + currentTrend;
             
             currentPrice = currentPrice + (currentPrice * changePercent);
 
-            if (Math.random() < 0.005) { 
-                currentPrice = currentPrice * (1 - (Math.random() * 0.3 + 0.2));
-            } else if (Math.random() < 0.005) {
-                currentPrice = currentPrice * (1 + (Math.random() * 0.5 + 0.3));
+            // Double the chance of Black Swan events (Crashes and Moonshots)
+            if (Math.random() < 0.01) { 
+                // 1% chance for a huge crash
+                currentPrice = currentPrice * (1 - (Math.random() * 0.4 + 0.2));
+            } else if (Math.random() < 0.01) {
+                // 1% chance to moonshot
+                currentPrice = currentPrice * (1 + (Math.random() * 0.6 + 0.3));
             }
             
             // STRICT LIMITS ($1 to $1,000)
             if (currentPrice < 1) {
-                currentPrice = 1 + (Math.random() * 2);
-                currentTrend = 0.02;
+                currentPrice = 1 + (Math.random() * 10);
+                currentTrend = 0.05; // Force positive trend
             } 
             if (currentPrice > 1000) {
-                currentPrice = 1000 - (Math.random() * 20);
-                currentTrend = -0.02;
+                currentPrice = 1000 - (Math.random() * 30);
+                currentTrend = -0.05; // Force negative trend
             }
         }
 
@@ -473,15 +501,13 @@
                 canvas.width = canvas.parentElement.clientWidth;
             });
             
-            // Fast stock tick (250ms)
             setInterval(() => {
                 updateStockPrice();
                 drawWave();
                 updateDisplay();
-                updateShopButtonsSmoothly(); // Smoothly update button states without popping
+                updateShopButtonsSmoothly(); 
             }, 250);
 
-            // Passive income & AFK Check loop (1 second)
             setInterval(() => {
                 timeSinceLastMove++;
                 if (timeSinceLastMove >= 10 && !isAFK) setAFK(true);
@@ -492,7 +518,6 @@
                 }
             }, 1000);
 
-            // Auto-save loop
             setInterval(saveGame, 5000);
         });
     </script>
